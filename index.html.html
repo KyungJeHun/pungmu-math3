@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>짱구의 삼각비 방탈출 - 8대 관문 🏆</title>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+    body {
+      font-family: 'Pretendard', sans-serif;
+      background-color: #fce4ec;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #2c3e50;
+      user-select: none; /* 터치 시 텍스트 드래그 방지 */
+    }
+
+    h1 {
+      color: #e91e63;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 0px #fff;
+    }
+
+    .main-wrapper {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .game-wrapper {
+      position: relative;
+      background: white;
+      border: 5px solid #ff4081;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(233, 30, 99, 0.2);
+      overflow: hidden;
+    }
+
+    canvas {
+      background: #e8f5e9;
+      display: block;
+    }
+
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 6px 12px;
+      border-radius: 15px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      border: 2px solid #ff4081;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .skill-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 6px 15px;
+      border-radius: 20px;
+      border: 2px solid #ff4081;
+      z-index: 5;
+    }
+
+    .skill-btn {
+      background: #f8bbd0;
+      border: 2px solid #d81b60;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #880e4f;
+      cursor: pointer;
+    }
+
+    /* 📱 화면 가상 방향키 서식 */
+    .d-pad {
+      position: absolute;
+      bottom: 55px;
+      left: 15px;
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 5px;
+      z-index: 5;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px;
+      border-radius: 15px;
+      border: 2px solid rgba(255, 64, 129, 0.4);
+    }
+
+    .d-btn {
+      background: #ff4081;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #c2185b;
+      touch-action: manipulation;
+    }
+
+    .d-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #c2185b;
+      background: #e91e63;
+    }
+
+    .btn-up { grid-column: 2; grid-row: 1; }
+    .btn-left { grid-column: 1; grid-row: 2; }
+    .btn-right { grid-column: 3; grid-row: 2; }
+    .btn-down { grid-column: 2; grid-row: 3; }
+
+    .leaderboard {
+      width: 250px;
+      background: white;
+      border: 4px solid #ff4081;
+      border-radius: 20px;
+      padding: 15px;
+      box-shadow: 0 10px 25px rgba(233, 30, 99, 0.2);
+    }
+
+    .leaderboard h2 {
+      margin-top: 0;
+      color: #d81b60;
+      font-size: 1.1rem;
+      text-align: center;
+      border-bottom: 2px dashed #f48fb1;
+      padding-bottom: 8px;
+    }
+
+    .rank-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .rank-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-bottom: 1px solid #fce4ec;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+
+    .modal {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 85%;
+      max-width: 440px;
+      background: #ffffff;
+      border: 4px solid #ff4081;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+      z-index: 10;
+      text-align: center;
+    }
+
+    .modal-content {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 15px;
+      background: #fce4ec;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      background: #ff4081;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #f50057; }
+
+    input[type=text] {
+      width: 80%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 2px solid #ff4081;
+      font-size: 1rem;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .notice-toast {
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #323232;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      display: none;
+      z-index: 20;
+    }
+  </style>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+  <h1>🏃‍♂️ 짱구의 삼각비 방탈출 - 8대 관문 🏆</h1>
+
+  <div class="main-wrapper">
+    <div class="game-wrapper">
+      <div class="hud">
+        <div class="badge" id="hpDisplay">❤️ ❤️ ❤️</div>
+        <div class="badge" id="timerDisplay">⏱️ 0.0초</div>
+        <div class="badge" id="stageDisplay">🔑 열쇠: 0 / 7</div>
+      </div>
+
+      <div class="notice-toast" id="toast">메시지</div>
+
+      <canvas id="gameCanvas" width="620" height="460"></canvas>
+
+      <!-- 🎮 화면 터치용 D-Pad -->
+      <div class="d-pad">
+        <button class="d-btn btn-up" id="btnUp">▲</button>
+        <button class="d-btn btn-left" id="btnLeft">◄</button>
+        <button class="d-btn btn-right" id="btnRight">►</button>
+        <button class="d-btn btn-down" id="btnDown">▼</button>
+      </div>
+
+      <div class="skill-bar">
+        <button class="skill-btn" id="btnBooster" onclick="useBooster()">⚡ cos(0°) 부스터</button>
+        <button class="skill-btn" id="btnBomb" onclick="useBomb()">💣 tan(90°) 폭탄</button>
+      </div>
+
+      <div class="modal" id="quizModal">
+        <h2 id="modalTitle" style="color: #d81b60;">🔒 관문</h2>
+        <div class="modal-content" id="modalText">질문</div>
+        <div class="options-grid" id="modalOptions"></div>
+      </div>
+    </div>
+
+    <div class="leaderboard">
+      <h2>🥇 실시간 명예의 전당</h2>
+      <ol class="rank-list" id="rankList">
+        <li style="text-align: center; color: #888;">기록 불러오는 중...</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3cjVCLZRiATQXJd9WCUDDTqjSfFSI-iI",
+      authDomain: "math-game333.firebaseapp.com",
+      projectId: "math-game333",
+      storageBucket: "math-game333.firebasestorage.app",
+      messagingSenderId: "550068487410",
+      appId: "1:550068487410:web:9d47049658f07c2986bc6b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const ranksRef = db.ref('ranks');
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let keys = {}, hp = 3, keysCollected = 0, inQuiz = false, activeDoor = null;
+    let startTime = null, timerInterval = null, finalTime = 0, timeBonus = 0;
+
+    let hasBooster = true, hasBomb = true, isBoosterActive = false;
+    let chocobiFound = false;
+
+    let wall = { x: 300, y: 150, width: 20, height: 180, destroyed: false };
+    const shinchan = { x: 30, y: 50, width: 32, height: 38, speed: 3.5 };
+
+    const doors = [
+      { id: 1, x: 140, y: 40, solved: false, npc: "철수 👦", title: "1관문: 철수의 수학 노트", question: "직각삼각형에서 <b>sin(A)</b>의 정확한 정의는?", options: [{ text: "높이 / 빗변", correct: true }, { text: "밑변 / 빗변", correct: false }, { text: "밑변 / 높이", correct: false }, { text: "높이 / 밑변", correct: false }] },
+      { id: 2, x: 280, y: 40, solved: false, npc: "유리 👧", title: "2관문: 유리의 토끼 인형", question: "각도 A가 0°에서 90°로 증가할 때 <b>sin(A)</b>의 값 변화는?", options: [{ text: "1 → 0 감소한다", correct: false }, { text: "0 → 1 증가한다", correct: true }, { text: "항상 1이다", correct: false }, { text: "0으로 일정하다", correct: false }] },
+      { id: 3, x: 420, y: 40, solved: false, npc: "훈이 👦", title: "3관문: 훈이의 눈물", question: "다음 중 값이 가장 <b>큰</b> 삼각비는?", options: [{ text: "sin(30°)", correct: false }, { text: "cos(60°)", correct: false }, { text: "tan(45°)", correct: true }, { text: "sin(0°)", correct: false }] },
+      { id: 4, x: 140, y: 200, solved: false, npc: "맹구 👦", title: "4관문: 맹구의 콧물 돌", question: "<b>cos(30°)</b>의 값은 무엇일까요?", options: [{ text: "1/2", correct: false }, { text: "√2/2", correct: false }, { text: "√3/2", correct: true }, { text: "1", correct: false }] },
+      { id: 5, x: 420, y: 200, solved: false, npc: "수지 👧", title: "5관문: 수지의 거울", question: "사분원(반지름=1)에서 x축의 길이(밑변)를 나타내는 삼각비는?", options: [{ text: "sin(θ)", correct: false }, { text: "cos(θ)", correct: true }, { text: "tan(θ)", correct: false }, { text: "1", correct: false }] },
+      { id: 6, x: 140, y: 370, solved: false, npc: "이슬이 👩", title: "6관문: 이슬이 누나의 선물", question: "<b>sin(60°) × cos(30°)</b> 계산 결과는?", options: [{ text: "3/4", correct: true }, { text: "1/2", correct: false }, { text: "√3/4", correct: false }, { text: "1", correct: false }] },
+      { id: 7, x: 280, y: 370, solved: false, npc: "액션가면 🦸‍♂️", title: "7관문: 액션빔의 비밀", question: "<b>tan(60°) - tan(30°)</b> 계산 결과는?", options: [{ text: "2√3/3", correct: true }, { text: "√3", correct: false }, { text: "0", correct: false }, { text: "1", correct: false }] },
+      { id: 8, x: 520, y: 370, isExit: true, npc: "원장님 👨‍🏫", title: "🏆 최종 탈출문", question: "<b>(sin 90° + cos 0°) × tan 45°</b>의 최종 값은?", options: [{ text: "1", correct: false }, { text: "2", correct: true }, { text: "3", correct: false }, { text: "0", correct: false }] }
+    ];
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2000);
+    }
+
+    function useBooster() {
+      if (!hasBooster) return;
+      hasBooster = false;
+      document.getElementById('btnBooster').style.opacity = '0.5';
+      isBoosterActive = true;
+      shinchan.speed = 6.5;
+      showToast("⚡ cos(0°)=1 속도 대폭 상승!");
+      setTimeout(() => { shinchan.speed = 3.5; isBoosterActive = false; }, 5000);
+    }
+
+    function useBomb() {
+      if (!hasBomb) return;
+      hasBomb = false;
+      document.getElementById('btnBomb').style.opacity = '0.5';
+      wall.destroyed = true;
+      showToast("💣 tan(90°) 폭발! 중앙 벽 파괴!");
+    }
+
+    function startTimer() {
+      startTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = (((Date.now() - startTime) / 1000) - timeBonus).toFixed(1);
+        document.getElementById('timerDisplay').innerText = `⏱️ ${Math.max(0, elapsed)}초`;
+      }, 100);
+    }
+
+    ranksRef.orderByChild('time').limitToFirst(10).on('value', snapshot => {
+      const rankList = document.getElementById('rankList');
+      rankList.innerHTML = '';
+      let rank = 1;
+      snapshot.forEach(child => {
+        const data = child.val();
+        const li = document.createElement('li');
+        li.className = 'rank-item';
+        li.innerHTML = `<span>${rank}. ${data.name}</span> <span>${data.time}초</span>`;
+        rankList.appendChild(li);
+        rank++;
+      });
+    });
+
+    // ⌨️ 키보드 이벤트
+    window.addEventListener('keydown', e => { 
+      if(!startTime && !inQuiz) startTimer();
+      keys[e.key] = true; 
+      if (e.key === '1') useBooster();
+      if (e.key === '2') useBomb();
+    });
+    window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+    // 📱 터치버튼(가상 D-Pad) 조작 바인딩
+    function bindTouchKey(btnId, keyName) {
+      const btn = document.getElementById(btnId);
+      const press = (e) => {
+        e.preventDefault();
+        if(!startTime && !inQuiz) startTimer();
+        keys[keyName] = true;
+      };
+      const release = (e) => {
+        e.preventDefault();
+        keys[keyName] = false;
+      };
+      btn.addEventListener('touchstart', press);
+      btn.addEventListener('touchend', release);
+      btn.addEventListener('mousedown', press);
+      btn.addEventListener('mouseup', release);
+      btn.addEventListener('mouseleave', release);
+    }
+
+    bindTouchKey('btnUp', 'ArrowUp');
+    bindTouchKey('btnDown', 'ArrowDown');
+    bindTouchKey('btnLeft', 'ArrowLeft');
+    bindTouchKey('btnRight', 'ArrowRight');
+
+    function drawShinchan() {
+      const { x, y } = shinchan;
+      ctx.fillStyle = '#ffcc99'; ctx.beginPath(); ctx.arc(x + 16, y + 12, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x + 16, y + 6, 12, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x + 11, y + 12, 2, 0, Math.PI * 2); ctx.arc(x + 21, y + 12, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isBoosterActive ? '#ffeb3b' : '#ff1744'; ctx.fillRect(x + 6, y + 22, 20, 10);
+      ctx.fillStyle = '#ffea00'; ctx.fillRect(x + 8, y + 32, 16, 7);
+    }
+
+    function drawMapElements() {
+      if (!wall.destroyed) {
+        ctx.fillStyle = '#795548';
+        ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+        ctx.fillStyle = '#fff'; ctx.font = '10px Pretendard';
+        ctx.fillText("장애물", wall.x - 5, wall.y - 5);
+      }
+
+      if (!chocobiFound) {
+        ctx.fillStyle = '#8bc34a';
+        ctx.fillRect(50, 220, 25, 25);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Pretendard';
+        ctx.fillText("초코비", 47, 215);
+      }
+    }
+
+    function drawDoors() {
+      doors.forEach(d => {
+        ctx.fillStyle = d.solved ? '#81c784' : (d.isExit ? '#e91e63' : '#ffb74d');
+        ctx.beginPath(); ctx.arc(d.x + 20, d.y + 20, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#333'; ctx.font = 'bold 11px Pretendard'; ctx.textAlign = 'center';
+        ctx.fillText(d.npc, d.x + 20, d.y + 24);
+      });
+    }
+
+    function update() {
+      if (inQuiz || hp <= 0) return;
+      let nextX = shinchan.x, nextY = shinchan.y;
+
+      if (keys['ArrowLeft'] || keys['a']) nextX -= shinchan.speed;
+      if (keys['ArrowRight'] || keys['d']) nextX += shinchan.speed;
+      if (keys['ArrowUp'] || keys['w']) nextY -= shinchan.speed;
+      if (keys['ArrowDown'] || keys['s']) nextY += shinchan.speed;
+
+      if (!wall.destroyed) {
+        if (nextX + shinchan.width > wall.x && nextX < wall.x + wall.width &&
+            nextY + shinchan.height > wall.y && nextY < wall.y + wall.height) {
+          showToast("🚧 장애물! tan(90°) 폭탄으로 파괴하세요.");
+          return;
+        }
+      }
+
+      shinchan.x = Math.max(0, Math.min(canvas.width - shinchan.width, nextX));
+      shinchan.y = Math.max(20, Math.min(canvas.height - shinchan.height, nextY));
+
+      if (!chocobiFound && Math.hypot((shinchan.x + 16) - 62, (shinchan.y + 20) - 232) < 25) {
+        startChocobiMission();
+      }
+
+      doors.forEach(d => {
+        if (Math.hypot((shinchan.x + 16) - (d.x + 20), (shinchan.y + 20) - (d.y + 20)) < 28 && !d.solved) {
+          if (d.isExit && keysCollected < 7) {
+            showToast(`🔒 열쇠가 부족합니다! (${keysCollected}/7)`);
+            return;
+          }
+          openQuiz(d);
+        }
+      });
+    }
+
+    function startChocobiMission() {
+      chocobiFound = true; inQuiz = true;
+      document.getElementById('modalTitle').innerText = "🎁 히든 미션: 초코비 스피드 퀴즈!";
+      document.getElementById('modalText').innerHTML = "맞히면 <b>-15초 시간 단축</b> 보너스!<br><br><b>Q. tan(45°)의 값은?</b>";
+      
+      const opts = document.getElementById('modalOptions');
+      opts.innerHTML = `
+        <button class="btn" onclick="chocobiAnswer(false)">0</button>
+        <button class="btn" onclick="chocobiAnswer(true)">1</button>
+        <button class="btn" onclick="chocobiAnswer(false)">√3/3</button>
+        <button class="btn" onclick="chocobiAnswer(false)">√3</button>
+      `;
+      document.getElementById('quizModal').style.display = 'block';
+    }
+
+    function chocobiAnswer(isCorrect) {
+      if (isCorrect) {
+        timeBonus += 15;
+        showToast("🎉 정답! 탈출 시간 -15초 단축!");
+      } else {
+        showToast("❌ 오답! 보너스 획득 실패!");
+      }
+      document.getElementById('quizModal').style.display = 'none';
+      inQuiz = false;
+    }
+
+    function openQuiz(door) {
+      inQuiz = true; activeDoor = door;
+      document.getElementById('modalTitle').innerText = door.title;
+      document.getElementById('modalText').innerHTML = door.question;
+      const opts = document.getElementById('modalOptions');
+      opts.innerHTML = '';
+      door.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'btn'; btn.innerText = opt.text;
+        btn.onclick = () => handleAnswer(opt.correct);
+        opts.appendChild(btn);
+      });
+      document.getElementById('quizModal').style.display = 'block';
+    }
+
+    function handleAnswer(isCorrect) {
+      if (isCorrect) {
+        activeDoor.solved = true;
+        if (!activeDoor.isExit) {
+          keysCollected++;
+          document.getElementById('stageDisplay').innerText = `🔑 열쇠: ${keysCollected} / 7`;
+        } else {
+          clearInterval(timerInterval);
+          finalTime = parseFloat((((Date.now() - startTime) / 1000) - timeBonus).toFixed(1));
+          showRankSubmitModal();
+          return;
+        }
+      } else {
+        hp--;
+        document.getElementById('hpDisplay').innerText = "❤️ ".repeat(hp) + "🖤 ".repeat(3 - hp);
+        if (hp <= 0) { alert("💥 하트가 모두 소진되었습니다! 다시 시도하세요."); location.reload(); }
+      }
+      document.getElementById('quizModal').style.display = 'none';
+      inQuiz = false; shinchan.y += 20;
+    }
+
+    function showRankSubmitModal() {
+      document.getElementById('modalTitle').innerText = "🏆 final 탈출 성공!";
+      document.getElementById('modalText').innerHTML = `최종 기록: <b>${Math.max(0, finalTime)}초</b><br>랭킹에 등록할 이름을 입력하세요!`;
+      const opts = document.getElementById('modalOptions');
+      opts.innerHTML = `
+        <div style="grid-column: span 2;">
+          <input type="text" id="playerName" placeholder="예: 3학년1반 홍길동" maxlength="10"><br>
+          <button class="btn" style="width: 80%;" onclick="submitRank()">등록하기</button>
+        </div>
+      `;
+    }
+
+    function submitRank() {
+      const name = document.getElementById('playerName').value.trim() || "익명";
+      ranksRef.push({ name: name, time: Math.max(0, finalTime) }, () => {
+        alert("랭킹에 성공적으로 등록되었습니다!");
+        location.reload();
+      });
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawMapElements(); drawDoors(); drawShinchan(); update();
+      requestAnimationFrame(gameLoop);
+    }
+    gameLoop();
+  </script>
+</body>
+</html>
